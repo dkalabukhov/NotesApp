@@ -1,54 +1,67 @@
-import { useState } from "react";
+
+import { useEffect, useState } from 'react';
 import {
-  Pressable,
+  ActivityIndicator,
+  FlatList,
   StyleSheet,
   Text,
-  TextInput,
   View,
-} from "react-native";
+} from 'react-native';
+
+import { getNotes, type Note } from '@/database/db';
 
 export default function Index() {
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleSave = () => {
-    if (title.trim() === '') {
-      return
+  useEffect(() => {
+    async function loadNotes() {
+      try {
+        const data = await getNotes();
+        setNotes(data);
+      } catch (error) {
+        console.error('Ошибка загрузки заметок:', error);
+      } finally {
+        setIsLoading(false);
+      }
     }
 
-    const result = {
-      title: title.trim(),
-      content: content.trim(),
-    }
+    loadNotes();
+  }, []);
 
-    setTitle('')
-    setContent('')
-
-    console.log(result)
-  };
+  if (isLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Мои заметки</Text>
 
-      <View>
-        <TextInput
-          placeholder="Заголовок заметки"
-          value={title}
-          onChangeText={setTitle}
-        />
+      {notes.length === 0 ? (
+        <Text style={styles.emptyText}>
+          Пока нет заметок
+        </Text>
+      ) : (
+        <FlatList
+          data={notes}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <View style={styles.note}>
+              <Text style={styles.noteTitle}>
+                {item.title}
+              </Text>
 
-        <TextInput
-          placeholder="Введите заметку..."
-          value={content}
-          onChangeText={setContent}
-          multiline
+              <Text style={styles.noteContent}>
+                {item.content}
+              </Text>
+            </View>
+          )}
         />
-
-        <Pressable onPress={handleSave}>
-          <Text>Сохранить</Text>
-        </Pressable>
-      </View>
+      )}
     </View>
   );
 }
@@ -56,12 +69,35 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    padding: 20,
+    backgroundColor: '#fff',
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
+    fontSize: 26,
+    fontWeight: 'bold',
     marginBottom: 20,
-  }
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#888',
+  },
+  note: {
+    padding: 16,
+    marginBottom: 12,
+    backgroundColor: '#f2f2f2',
+    borderRadius: 10,
+  },
+  noteTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  noteContent: {
+    fontSize: 15,
+  },
 });
