@@ -11,7 +11,7 @@ export type Note = {
 
 export const db = SQLite.openDatabaseAsync('notes.db');
 
-export async function initializeDatabase() {
+export async function initializeDatabase(): Promise<void> {
   const database = await db;
 
   await database.execAsync(`
@@ -26,7 +26,7 @@ export async function initializeDatabase() {
   `);
 }
 
-export async function createNote(title: string, content: string) {
+export async function createNote(title: string, content: string): Promise<number> {
   const database = await db;
   const now = new Date().toISOString();
 
@@ -42,12 +42,15 @@ export async function createNote(title: string, content: string) {
   return result.lastInsertRowId;
 }
 
-export async function getNotes() {
+export async function getNotes(): Promise<Note[]> {
     const database = await db;
-    return await database.getAllAsync<Note>('SELECT * FROM notes')
+    return await database.getAllAsync<Note>(
+        `SELECT * FROM notes
+         ORDER BY pinned DESC, updated_at DESC;`
+    )
 }
 
-export async function deleteNote(id: number) {
+export async function deleteNote(id: number): Promise<SQLite.SQLiteRunResult> {
   const database = await db;
 
   const result = await database.runAsync(
@@ -62,7 +65,7 @@ export async function updateNote(
   id: number,
   title: string,
   content: string
-) {
+): Promise<SQLite.SQLiteRunResult> {
   const database = await db;
   const now = new Date().toISOString();
 
@@ -77,4 +80,13 @@ export async function updateNote(
   );
 
   return result;
+}
+
+export async function getNoteById(id: number): Promise<Note | null> {
+  const database = await db;
+
+  return database.getFirstAsync<Note>(
+    'SELECT * FROM notes WHERE id = ?',
+    id
+  );
 }
