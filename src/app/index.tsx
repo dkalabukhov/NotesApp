@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getNotes, type Note } from '@/database/db';
 
@@ -38,7 +39,7 @@ export default function Index() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Мои заметки</Text>
 
       {notes.length === 0 ? (
@@ -62,7 +63,7 @@ export default function Index() {
           )}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
