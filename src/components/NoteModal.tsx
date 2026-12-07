@@ -61,9 +61,9 @@ export function NoteModal({
                 await onSave(title.trim(), content)
                 setTitle('')
                 setContent('')
-            } catch(e) {
-                Alert.alert('Не удалось сохранить заметку')
-                console.log(e)
+            } catch(err) {
+                Alert.alert('Не удалось сохранить заметку');
+                console.error('Ошибка сохранения заметки: ', err);
             }
 
         }}>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -11,7 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoteModal } from '@/components/NoteModal';
-import { createNote, getNotes, type Note } from '@/database/db';
+import { createNote, deleteNote, getNotes, type Note } from '@/database/db';
 
 export default function Index() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -25,7 +26,26 @@ export default function Index() {
     const newNotes = await getNotes();
     setNotes(newNotes);
     setIsModalVisible(false);
-  }
+  };
+
+  const handleDelete = (id: number): void => {
+    const deleteNoteAfterConfirm = async (): Promise<void> => {
+      try {
+        await deleteNote(id);
+        const newNotes = await getNotes();
+        setNotes(newNotes);
+      } catch(err) {
+        Alert.alert('Ошибка!', 'Не удалось удалить заметку')
+        console.error('Ошибка удаления заметки:', err);
+      }
+    }
+    
+    Alert.alert('Удалить?', 'Подтвердите удаление:', [
+      { text: 'Отменить', style: 'cancel'},
+      { text: 'Удалить', style: 'destructive', onPress: deleteNoteAfterConfirm}
+    ])
+
+  };
 
   useEffect(() => {
     async function loadNotes() {
@@ -64,13 +84,24 @@ export default function Index() {
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
             <View style={styles.note}>
-              <Text style={styles.noteTitle}>
-                {item.title}
-              </Text>
+              <View style={styles.noteContent}>
+                <Text style={styles.noteTitle}>
+                  {item.title}
+                </Text>
 
-              <Text style={styles.noteContent}>
-                {item.content}
-              </Text>
+                <Text style={styles.noteText}>
+                  {item.content}
+                </Text>
+              </View>
+
+              <Pressable
+                style={styles.deleteButton}
+                onPress={() => handleDelete(item.id)}
+              >
+                <Text style={styles.deleteButtonText}>
+                  Удалить
+                </Text>
+              </Pressable>
             </View>
           )}
         />
@@ -119,23 +150,48 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     backgroundColor: '#f2f2f2',
     borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+
+  noteContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+
   noteTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 6,
   },
-  noteContent: {
+
+  noteText: {
     fontSize: 15,
-  }, addButton: {
+  },
+
+  deleteButton: {
+    backgroundColor: '#fee2e2',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+
+  deleteButtonText: {
+    color: '#dc2626',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  addButton: {
     position: 'absolute',
     right: 20,
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#222',
+    backgroundColor: 'black',
     justifyContent: 'center',
     alignItems: 'center',
+    elevation: 5,
   },
   addButtonText: {
     color: '#fff',
