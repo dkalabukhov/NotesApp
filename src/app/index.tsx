@@ -3,17 +3,29 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getNotes, type Note } from '@/database/db';
+import { NoteModal } from '@/components/NoteModal';
+import { createNote, getNotes, type Note } from '@/database/db';
 
 export default function Index() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+
+  const insets = useSafeAreaInsets();
+
+  const handleSave = async (title: string, content: string): Promise<void> => {
+    await createNote(title, content);
+    const newNotes = await getNotes();
+    setNotes(newNotes);
+    setIsModalVisible(false);
+  }
 
   useEffect(() => {
     async function loadNotes() {
@@ -63,6 +75,21 @@ export default function Index() {
           )}
         />
       )}
+      <Pressable
+        style={[
+          styles.addButton,
+          { bottom: insets.bottom + 20 },
+        ]}
+        onPress={() => setIsModalVisible(true)}
+      >
+        <Text style={styles.addButtonText}>+</Text>
+      </Pressable>
+
+      <NoteModal
+        visible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+        onSave={handleSave}
+      />
     </SafeAreaView>
   );
 }
@@ -100,5 +127,18 @@ const styles = StyleSheet.create({
   },
   noteContent: {
     fontSize: 15,
+  }, addButton: {
+    position: 'absolute',
+    right: 20,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#222',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontSize: 32,
   },
 });
