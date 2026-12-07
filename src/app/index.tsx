@@ -12,19 +12,30 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoteModal } from '@/components/NoteModal';
-import { createNote, deleteNote, getNotes, type Note } from '@/database/db';
+import { createNote, deleteNote, getNotes, updateNote, type Note } from '@/database/db';
 
 export default function Index() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
 
   const insets = useSafeAreaInsets();
 
-  const handleSave = async (title: string, content: string): Promise<void> => {
-    await createNote(title, content);
+  const handleSave = async (
+    title: string,
+    content: string,
+    id?: number
+  ): Promise<void> => {
+    if (id !== undefined) {
+      await updateNote(id, title, content)
+    } else {
+      await createNote(title, content);
+    }
+
     const newNotes = await getNotes();
     setNotes(newNotes);
+    setEditingNote(null)
     setIsModalVisible(false);
   };
 
@@ -34,17 +45,22 @@ export default function Index() {
         await deleteNote(id);
         const newNotes = await getNotes();
         setNotes(newNotes);
-      } catch(err) {
+      } catch (err) {
         Alert.alert('Ошибка!', 'Не удалось удалить заметку')
         console.error('Ошибка удаления заметки:', err);
       }
     }
-    
+
     Alert.alert('Удалить?', 'Подтвердите удаление:', [
-      { text: 'Отменить', style: 'cancel'},
-      { text: 'Удалить', style: 'destructive', onPress: deleteNoteAfterConfirm}
+      { text: 'Отменить', style: 'cancel' },
+      { text: 'Удалить', style: 'destructive', onPress: deleteNoteAfterConfirm }
     ])
 
+  };
+
+  const handleCloseModal = () => {
+    setIsModalVisible(false);
+    setEditingNote(null);
   };
 
   useEffect(() => {
@@ -83,7 +99,13 @@ export default function Index() {
           data={notes}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <View style={styles.note}>
+            <Pressable
+              style={styles.note}
+              onPress={() => {
+                setEditingNote(item)
+                setIsModalVisible(true)
+              }}
+            >
               <View style={styles.noteContent}>
                 <Text style={styles.noteTitle}>
                   {item.title}
@@ -96,13 +118,16 @@ export default function Index() {
 
               <Pressable
                 style={styles.deleteButton}
-                onPress={() => handleDelete(item.id)}
+                onPress={(e) => {
+                  e.stopPropagation()
+                  handleDelete(item.id)
+                }}
               >
                 <Text style={styles.deleteButtonText}>
                   Удалить
                 </Text>
               </Pressable>
-            </View>
+            </Pressable>
           )}
         />
       )}
@@ -111,15 +136,19 @@ export default function Index() {
           styles.addButton,
           { bottom: insets.bottom + 20 },
         ]}
-        onPress={() => setIsModalVisible(true)}
+        onPress={() => {
+          setEditingNote(null)
+          setIsModalVisible(true)
+        }}
       >
         <Text style={styles.addButtonText}>+</Text>
       </Pressable>
 
       <NoteModal
         visible={isModalVisible}
-        onClose={() => setIsModalVisible(false)}
+        onClose={handleCloseModal}
         onSave={handleSave}
+        note={editingNote}
       />
     </SafeAreaView>
   );

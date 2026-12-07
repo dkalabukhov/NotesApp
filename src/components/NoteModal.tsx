@@ -1,28 +1,41 @@
-import { useState } from 'react';
+import { Note } from '@/database/db';
+import { useEffect, useState } from 'react';
 import {
-    Alert,
-    Modal,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
 type NoteModalProps = {
   visible: boolean;
   onClose: () => void;
-  onSave: (title: string, content: string) => Promise<void>;
+  onSave: (title: string, content: string, id?: number) => Promise<void>;
+  note: Note | null;
 };
 
 export function NoteModal({
   visible,
   onClose,
-  onSave
+  onSave,
+  note
 }: NoteModalProps) {
   const [title, setTitle] = useState<string>('')
   const [content, setContent] = useState<string>('')
 
+  useEffect(() => {
+    if (note === null) {
+      setTitle('')
+      setContent('')
+    } else {
+      const { title, content } = note
+      setTitle(title)
+      setContent(content)
+    }
+  }, [note]);
 
   return (
     <Modal
@@ -32,7 +45,9 @@ export function NoteModal({
       onRequestClose={onClose}
     >
       <View style={styles.container}>
-        <Text style={styles.title}>Новая заметка</Text>
+        <Text style={styles.title}>
+        {note ? 'Редактирование заметки' : 'Новая заметка'}
+        </Text>
 
         <TextInput
           style={styles.input}
@@ -54,11 +69,16 @@ export function NoteModal({
           style={styles.saveButton}
           onPress={async () => {
             if (title.trim() === '') {
-                Alert.alert('Нельзя создать заметку с пустым заголовком')
+                Alert.alert('Ошибка!', 'Заголовок не может быть пустым')
                 return
             }
             try {
-                await onSave(title.trim(), content)
+                if (note === null) {
+                  await onSave(title.trim(), content)
+                } else {
+                  await onSave(title.trim(), content, note.id)
+                }
+
                 setTitle('')
                 setContent('')
             } catch(err) {
@@ -72,7 +92,11 @@ export function NoteModal({
           </Text>
         </Pressable>
 
-        <Pressable onPress={onClose}>
+        <Pressable onPress={() => {
+          setTitle('')
+          setContent('')
+          onClose()
+        }}>
           <Text style={styles.cancelText}>Отмена</Text>
         </Pressable>
       </View>
