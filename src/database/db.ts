@@ -43,11 +43,11 @@ export async function createNote(title: string, content: string): Promise<number
 }
 
 export async function getNotes(): Promise<Note[]> {
-    const database = await db;
-    return await database.getAllAsync<Note>(
-        `SELECT * FROM notes
+  const database = await db;
+  return await database.getAllAsync<Note>(
+    `SELECT * FROM notes
          ORDER BY pinned DESC, updated_at DESC;`
-    )
+  )
 }
 
 export async function deleteNote(id: number): Promise<SQLite.SQLiteRunResult> {
@@ -87,6 +87,23 @@ export async function getNoteById(id: number): Promise<Note | null> {
 
   return database.getFirstAsync<Note>(
     'SELECT * FROM notes WHERE id = ?',
+    id
+  );
+}
+
+export async function setNotePinned(
+  id: number,
+  pinned: boolean
+): Promise<SQLite.SQLiteRunResult> {
+  const database = await db;
+
+  const pinnedNum = Number(pinned);
+
+  return database.runAsync(
+    `UPDATE notes
+    SET pinned = ?
+    WHERE id = ?`,
+    pinnedNum,
     id
   );
 }

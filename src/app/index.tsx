@@ -12,7 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoteModal } from '@/components/NoteModal';
-import { createNote, deleteNote, getNotes, updateNote, type Note } from '@/database/db';
+import { createNote, deleteNote, getNotes, setNotePinned, updateNote, type Note } from '@/database/db';
 
 export default function Index() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -61,6 +61,18 @@ export default function Index() {
   const handleCloseModal = () => {
     setIsModalVisible(false);
     setEditingNote(null);
+  };
+
+  const handleTogglePin = async (note: Note): Promise<void> => {
+    const pinned = !note.pinned
+    try {
+      await setNotePinned(note.id, pinned)
+      const newNotes = await getNotes()
+      setNotes(newNotes)
+    } catch (err) {
+      Alert.alert('Ошибка!', 'Не удалось изменить статус закрепления заметки');
+      console.error('Ошибка закрепления заметки: ', err);
+    }
   };
 
   useEffect(() => {
@@ -115,6 +127,18 @@ export default function Index() {
                   {item.content}
                 </Text>
               </View>
+
+              <Pressable
+                style={styles.pinButton}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  handleTogglePin(item);
+                }}
+              >
+                <Text style={styles.pinButtonText}>
+                  {item.pinned ? 'Открепить' : 'Закрепить'}
+                </Text>
+              </Pressable>
 
               <Pressable
                 style={styles.deleteButton}
@@ -225,5 +249,17 @@ const styles = StyleSheet.create({
   addButtonText: {
     color: '#fff',
     fontSize: 32,
+  },
+  pinButton: {
+    backgroundColor: '#dbeafe',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+
+  pinButtonText: {
+    color: '#2563eb',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
