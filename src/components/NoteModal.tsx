@@ -25,6 +25,7 @@ export function NoteModal({
 }: NoteModalProps) {
   const [title, setTitle] = useState<string>('')
   const [content, setContent] = useState<string>('')
+  const [isSaving, setIsSaving] = useState<boolean>(false)
 
   useEffect(() => {
     if (note === null) {
@@ -42,7 +43,11 @@ export function NoteModal({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        if (!isSaving) {
+          onClose();
+        }
+      }}
     >
       <View style={styles.container}>
         <Text style={styles.title}>
@@ -66,13 +71,18 @@ export function NoteModal({
         />
 
         <Pressable
-          style={styles.saveButton}
+          style={[
+            styles.saveButton,
+            isSaving && { opacity: 0.5},
+          ]}
+          disabled={isSaving}
           onPress={async () => {
             if (title.trim() === '') {
                 Alert.alert('Ошибка!', 'Заголовок не может быть пустым')
                 return
             }
             try {
+                setIsSaving(true)
                 if (note === null) {
                   await onSave(title.trim(), content)
                 } else {
@@ -84,6 +94,8 @@ export function NoteModal({
             } catch(err) {
                 Alert.alert('Не удалось сохранить заметку');
                 console.error('Ошибка сохранения заметки: ', err);
+            } finally {
+                setIsSaving(false)
             }
 
         }}>
@@ -92,7 +104,9 @@ export function NoteModal({
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => {
+        <Pressable 
+        disabled={isSaving}
+        onPress={() => {
           setTitle('')
           setContent('')
           onClose()
