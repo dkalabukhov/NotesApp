@@ -1,4 +1,5 @@
 
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -119,9 +120,14 @@ export default function Index() {
               }}
             >
               <View style={styles.noteContent}>
-                <Text style={styles.noteTitle}>
-                  {item.title}
-                </Text>
+                <View style={styles.noteHeader}>
+                  {item.pinned === 1 && (
+                    <MaterialCommunityIcons name="pin" size={24} color="#2563eb" />
+                  )}
+
+                  <Text style={styles.noteTitle}>{item.title}</Text>
+
+                </View>
 
                 <Text style={styles.noteText}>
                   {item.content}
@@ -129,27 +135,31 @@ export default function Index() {
               </View>
 
               <Pressable
-                style={styles.pinButton}
+                style={styles.iconButton}
                 onPress={(e) => {
                   e.stopPropagation();
                   handleTogglePin(item);
                 }}
               >
-                <Text style={styles.pinButtonText}>
-                  {item.pinned ? 'Открепить' : 'Закрепить'}
-                </Text>
+                <MaterialCommunityIcons
+                  name={item.pinned ? 'pin' : 'pin-outline'}
+                  size={22}
+                  color={item.pinned ? '#2563eb' : '#888'}
+                />
               </Pressable>
 
               <Pressable
-                style={styles.deleteButton}
+                style={styles.iconButton}
                 onPress={(e) => {
-                  e.stopPropagation()
-                  handleDelete(item.id)
+                  e.stopPropagation();
+                  handleDelete(item.id);
                 }}
               >
-                <Text style={styles.deleteButtonText}>
-                  Удалить
-                </Text>
+                <MaterialCommunityIcons
+                  name="trash-can-outline"
+                  size={22}
+                  color="#dc5555"
+                />
               </Pressable>
             </Pressable>
           )}
@@ -213,6 +223,12 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
 
+  noteHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
   noteTitle: {
     fontSize: 18,
     fontWeight: 'bold',
@@ -261,5 +277,13 @@ const styles = StyleSheet.create({
     color: '#2563eb',
     fontSize: 14,
     fontWeight: '600',
+  },
+
+  iconButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
   },
 });
